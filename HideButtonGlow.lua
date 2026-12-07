@@ -1,6 +1,6 @@
 local addonName, HideButtonGlow = ...
 
-local CreateFrame, GetActionInfo, DEFAULT_CHAT_FRAME, Settings, GetSpellName, InCombatLockdown = CreateFrame, GetActionInfo, DEFAULT_CHAT_FRAME, Settings, C_Spell.GetSpellName, InCombatLockdown
+local C_ActionBar, CreateFrame, GetActionInfo, DEFAULT_CHAT_FRAME, Settings, GetSpellName, InCombatLockdown = C_ActionBar, CreateFrame, GetActionInfo, DEFAULT_CHAT_FRAME, Settings, C_Spell.GetSpellName, InCombatLockdown
 local L = LibStub("AceLocale-3.0"):GetLocale("HideButtonGlow")
 
 local EventFrame = CreateFrame("Frame")
@@ -132,6 +132,63 @@ if ElvUI then
 			if not spellId or not HideButtonGlow:ShouldHideGlow(spellId) then
 				return OriginalShowOverlayGlow(self)
 			end
+		end
+	end
+end
+
+-- EllesmereUI
+
+local EllesmereUIGlows = EllesmereUI and EllesmereUI.Glows
+if EllesmereUIGlows then
+	-- every EllesmereUIActionBars proc-glow style starts through these
+	local GLOW_STARTS = { "StartGlow", "StartProceduralAnts", "StartButtonGlow", "StartAutoCastShine", "StartShapeGlow", "StartFlipBookGlow" }
+
+	local function GetButtonSpellID(btn)
+		local slot = btn.GetAttribute and btn:GetAttribute("action")
+		if not slot or not C_ActionBar.HasAction(slot) then
+			return nil
+		end
+		local actionType, id, subType = GetActionInfo(slot)
+		if actionType == "spell" then
+			return id
+		elseif actionType == "macro" then
+			return subType == "spell" and id or nil
+		end
+		return nil
+	end
+
+	local function SuppressWrapperIfFiltered(wrapper)
+		-- CDM bar glow overlays anchor onto action buttons too, don't match those
+		local wrapperName = wrapper.GetName and wrapper:GetName()
+		if wrapperName and wrapperName:match("^ECME_Glow_") then
+			return
+		end
+		-- the glowing wrapper is anonymous, but we can use it to get the associated button with the spellId
+		local _, rel = wrapper:GetPoint(1)
+		local name = rel and rel.GetName and rel:GetName()
+		if not (name and name:match("^EABButton%d+$")) then
+			return
+		end
+		local spellId = GetButtonSpellID(rel)
+		if spellId and HideButtonGlow:ShouldHideGlow(spellId) then
+			EllesmereUIGlows.StopAllGlows(wrapper)
+		end
+	end
+
+	for i = 1, #GLOW_STARTS do
+		local name = GLOW_STARTS[i]
+		if type(EllesmereUIGlows[name]) ~= "function" then
+			local msg = ("EllesmereUI.Glows.%s is missing; please report this."):format(name)
+			HideButtonGlow:AddMessage(msg)
+			C_Timer.After(0, function()
+				error(("HideButtonGlow: %s"):format(msg), 0)
+			end)
+		else
+			hooksecurefunc(EllesmereUIGlows, name, function(wrapper)
+				if wrapper then
+					SuppressWrapperIfFiltered(wrapper)
+				end
+			end)
 		end
 	end
 end
