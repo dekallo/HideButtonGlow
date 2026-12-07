@@ -2,7 +2,17 @@
 
 A WoW Addon.
 
-Prevents your action buttons from glowing (compatible with Blizzard bars, ElvUI, Dominos, Bartender, or anything that uses LibButtonGlow). Can disable button glow for certain spells or just prevent all button glow.
+Prevents your ActionBar buttons from glowing. You can disable button glow for certain spells or just prevent all buttons from glowing.
+
+Works on Retail (The War Within) and Classic (Cataclysm+).
+
+Compatibile with:
+- Blizzard default UI
+- Bartender
+- ElvUI
+- EllesmereUI
+- Dominos
+- Anything that uses LibButtonGlow
 
 Open options with /hbg or /hidebuttonglow.
 
